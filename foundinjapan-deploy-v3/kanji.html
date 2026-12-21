@@ -642,7 +642,6 @@
 
   function stopRecording(){
     if(recorder && recorder.state !== 'inactive'){
-      try{ recorder.requestData(); }catch(e){}
       recorder.stop();
     }
   }
@@ -655,9 +654,13 @@
     }
     recordedChunks = [];
     const stream = canvas.captureStream(60);
-    let mime = 'video/webm;codecs=vp9';
+    // Prefer MP4/H.264 (imports cleanly into DaVinci Resolve); fall back to WebM.
+    let mime = 'video/mp4;codecs=avc1';
+    if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp9';
     if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8';
     if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+    const fileExt = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+    const fileType = mime.startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
     try{
       recorder = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 8_000_000});
     } catch(e){
@@ -666,11 +669,11 @@
     }
     recorder.ondataavailable = e => { if(e.data && e.data.size > 0) recordedChunks.push(e.data); };
     recorder.onstop = () => {
-      const blob = new Blob(recordedChunks, {type: 'video/webm'});
+      const blob = new Blob(recordedChunks, {type: fileType});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${words.map(w => w.char).join('')}-stroke-order.webm`;
+      a.download = `${words.map(w => w.char).join('')}-stroke-order.${fileExt}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
