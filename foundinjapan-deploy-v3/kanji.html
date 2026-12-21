@@ -241,6 +241,15 @@
         </select>
       </div>
 
+      <div class="field">
+        <label for="formatSelect">Recording format</label>
+        <select id="formatSelect">
+          <option value="webm-vp9" selected>WebM (VP9) — original</option>
+          <option value="webm-vp8">WebM (VP8)</option>
+          <option value="mp4">MP4 (H.264)</option>
+        </select>
+      </div>
+
       <label class="check"><input type="checkbox" id="guideCheck" checked> Show guide</label>
       <label class="check"><input type="checkbox" id="gridCheck" checked> Show grid lines</label>
       <label class="check"><input type="checkbox" id="naturalCheck" checked> Keep natural proportions</label>
@@ -659,8 +668,12 @@
     }
     recordedChunks = [];
     const stream = canvas.captureStream(60);
-    // Prefer MP4/H.264 (imports cleanly into DaVinci Resolve); fall back to WebM.
-    let mime = 'video/mp4;codecs=avc1';
+    // Format chosen in the panel; falls back to whatever the browser supports.
+    const fmt = document.getElementById('formatSelect').value;
+    const wanted = fmt === 'mp4' ? 'video/mp4;codecs=avc1'
+                 : fmt === 'webm-vp8' ? 'video/webm;codecs=vp8'
+                 : 'video/webm;codecs=vp9';
+    let mime = wanted;
     if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp9';
     if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8';
     if(!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
