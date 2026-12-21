@@ -243,11 +243,12 @@
 
       <label class="check"><input type="checkbox" id="guideCheck" checked> Show guide</label>
       <label class="check"><input type="checkbox" id="gridCheck" checked> Show grid lines</label>
+      <label class="check"><input type="checkbox" id="naturalCheck" checked> Keep natural proportions</label>
       <label class="check"><input type="checkbox" id="loopCheck"> Loop playback</label>
 
       <hr class="sep">
       <div style="font-size:.78rem;color:var(--k-muted);line-height:1.5;">
-        Recording captures the canvas directly, at up to 8 characters per clip, and downloads a .webm file when the animation finishes. Works best in Chrome or Edge.
+        Recording captures the canvas directly, at up to 8 characters per clip, and downloads an .mp4 (or .webm) file when the animation finishes. Works best in Chrome or Edge.
       </div>
     </aside>
   </div>
@@ -309,6 +310,8 @@
   const fontSelect = document.getElementById('fontSelect');
   const guideCheck = document.getElementById('guideCheck');
   const gridCheck = document.getElementById('gridCheck');
+  const naturalCheck = document.getElementById('naturalCheck');
+  let keepProportions = true;
   const loopCheck = document.getElementById('loopCheck');
 
   // Stroke order color sequence: blue, pink, orange, purple, green — then repeats.
@@ -453,6 +456,7 @@
     const maxRatio = 3;
     if(scaleX > scaleY * maxRatio) scaleX = scaleY * maxRatio;
     if(scaleY > scaleX * maxRatio) scaleY = scaleX * maxRatio;
+    if(keepProportions){ const u = Math.min(scaleX, scaleY); scaleX = u; scaleY = u; }
     const offsetX = idx * tileSize + pad - minX * scaleX + (avail - bw * scaleX) / 2;
     const offsetY = pad - minY * scaleY + (avail - bh * scaleY) / 2;
     return (x, y) => [offsetX + x * scaleX, offsetY + y * scaleY];
@@ -529,6 +533,7 @@
     const maxRatio = 3;
     if(scaleX > scaleY * maxRatio) scaleX = scaleY * maxRatio;
     if(scaleY > scaleX * maxRatio) scaleY = scaleX * maxRatio;
+    if(keepProportions){ const u = Math.min(scaleX, scaleY); scaleX = u; scaleY = u; }
     ctx.translate(x0 + pad + (avail - bw * scaleX) / 2, pad + (avail - bh * scaleY) / 2);
     ctx.scale(scaleX, scaleY);
     ctx.globalAlpha = 0.16;
@@ -822,6 +827,10 @@
     } else {
       apply();
     }
+  });
+  naturalCheck.addEventListener('change', () => {
+    keepProportions = naturalCheck.checked;
+    if(words.length && !playing) drawAtTime(0);
   });
   loopCheck.addEventListener('change', () => { loop = loopCheck.checked; });
 
