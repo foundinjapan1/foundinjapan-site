@@ -612,7 +612,10 @@
     drawAtTime(clamped);
     updateStatus(clamped);
 
-    if(elapsed < totalDuration){
+    // While recording, keep redrawing the finished frame for a short tail so
+    // the encoder actually captures the last stroke and the switch to black.
+    const tailMs = isRecording ? RECORD_END_HOLD_MS : 0;
+    if(elapsed < totalDuration + tailMs){
       rafId = requestAnimationFrame(animate);
     } else {
       playing = false;
@@ -633,8 +636,15 @@
     rafId = requestAnimationFrame(animate);
   }
 
+  // Extra time (ms) to keep recording after the last stroke finishes.
+  // Raise this if the end of a clip still looks clipped.
+  const RECORD_END_HOLD_MS = 700;
+
   function stopRecording(){
-    if(recorder && recorder.state !== 'inactive') recorder.stop();
+    if(recorder && recorder.state !== 'inactive'){
+      try{ recorder.requestData(); }catch(e){}
+      recorder.stop();
+    }
   }
 
   function recordClip(){
