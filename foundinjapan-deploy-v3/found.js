@@ -38,7 +38,8 @@ function parsePhotos(text) {
       if (line.match(/^[a-z]/i) && !line.startsWith(" ") && !line.startsWith("-")) {
         inPhotos = false; return;
       }
-      const photoMatch = line.match(/photo:\s*(.+)/);
+      // Accept both "- photo: /images/x.jpg" and plain "- /images/x.jpg" list items
+      const photoMatch = line.match(/^\s*-\s*(?:photo:\s*)?(\S.*)$/);
       if (photoMatch) photos.push(photoMatch[1].trim().replace(/^["']|["']$/g, ""));
     }
   });
