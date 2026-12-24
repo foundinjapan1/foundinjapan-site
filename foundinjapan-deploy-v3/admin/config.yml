@@ -5,7 +5,7 @@ backend:
   base_url: https://lucky-sea-1365.foundinjapanmail.workers.dev
   auth_endpoint: /auth
 
-media_folder: "images"
+media_folder: "foundinjapan-deploy-v3/images"
 public_folder: "/images"
 
 collections:
