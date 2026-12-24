@@ -192,4 +192,117 @@ async function loadFoundEntries() {
   }
 }
 
+/* ---------- Photo lightbox (click a card photo to view it full size) ---------- */
+(function() {
+  let box = null, imgEl, tagEl, titleEl, metaEl, prevBtn, nextBtn, closeBtn;
+  let state = null, lastFocus = null, hideTimer = null;
+
+  function build() {
+    box = document.createElement("div");
+    box.className = "lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Photo viewer");
+    box.hidden = true;
+    box.innerHTML =
+      "<button type='button' class='lightbox-close' aria-label='Close'>&times;</button>" +
+      "<button type='button' class='lightbox-nav lightbox-prev' aria-label='Previous photo'>&#8249;</button>" +
+      "<figure class='lightbox-figure'>" +
+      "<img class='lightbox-img' alt='' />" +
+      "<figcaption class='lightbox-caption'>" +
+      "<span class='lightbox-tag'></span>" +
+      "<strong class='lightbox-title'></strong>" +
+      "<span class='lightbox-meta'></span>" +
+      "</figcaption>" +
+      "</figure>" +
+      "<button type='button' class='lightbox-nav lightbox-next' aria-label='Next photo'>&#8250;</button>";
+    document.body.appendChild(box);
+    imgEl = box.querySelector(".lightbox-img");
+    tagEl = box.querySelector(".lightbox-tag");
+    titleEl = box.querySelector(".lightbox-title");
+    metaEl = box.querySelector(".lightbox-meta");
+    prevBtn = box.querySelector(".lightbox-prev");
+    nextBtn = box.querySelector(".lightbox-next");
+    closeBtn = box.querySelector(".lightbox-close");
+
+    closeBtn.addEventListener("click", close);
+    prevBtn.addEventListener("click", function(e) { e.stopPropagation(); step(-1); });
+    nextBtn.addEventListener("click", function(e) { e.stopPropagation(); step(1); });
+    // Click anywhere off the photo/caption closes it
+    box.addEventListener("click", function(e) {
+      if (e.target.closest(".lightbox-img, .lightbox-caption, .lightbox-nav, .lightbox-close")) return;
+      close();
+    });
+    document.addEventListener("keydown", function(e) {
+      if (box.hidden) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
+    });
+  }
+
+  function render() {
+    imgEl.src = state.photos[state.index];
+    imgEl.alt = state.title + (state.photos.length > 1 ? " (photo " + (state.index + 1) + " of " + state.photos.length + ")" : "");
+    tagEl.textContent = state.tag;
+    titleEl.textContent = state.title;
+    metaEl.textContent = [state.location, state.date].filter(Boolean).join("  \u00b7  ");
+    const multi = state.photos.length > 1;
+    prevBtn.style.display = multi ? "" : "none";
+    nextBtn.style.display = multi ? "" : "none";
+  }
+
+  function step(dir) {
+    if (!state || state.photos.length < 2) return;
+    state.index = (state.index + dir + state.photos.length) % state.photos.length;
+    render();
+  }
+
+  function open(data) {
+    if (!box) build();
+    clearTimeout(hideTimer);
+    state = data;
+    render();
+    lastFocus = document.activeElement;
+    box.hidden = false;
+    document.body.classList.add("lightbox-open");
+    requestAnimationFrame(function() {
+      box.classList.add("open");
+      closeBtn.focus();
+    });
+  }
+
+  function close() {
+    if (!box || box.hidden) return;
+    box.classList.remove("open");
+    document.body.classList.remove("lightbox-open");
+    hideTimer = setTimeout(function() {
+      box.hidden = true;
+      imgEl.removeAttribute("src");
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }, 220);
+  }
+
+  // One listener handles every card, including ones added after page load
+  grid.addEventListener("click", function(e) {
+    if (e.target.closest(".carousel-btn, .carousel-dot")) return;
+    const wrap = e.target.closest(".found-card-img");
+    if (!wrap) return;
+    const card = wrap.closest(".found-card");
+    const imgs = Array.prototype.slice.call(card.querySelectorAll(".carousel-img"));
+    if (!imgs.length) return;
+    let index = imgs.findIndex(function(i) { return i.classList.contains("active"); });
+    if (index < 0) index = 0;
+    const text = function(sel) { const n = card.querySelector(sel); return n ? n.textContent.trim() : ""; };
+    open({
+      photos: imgs.map(function(i) { return i.getAttribute("src"); }),
+      index: index,
+      tag: text(".found-card-tag"),
+      title: text(".found-card-name"),
+      location: text(".found-card-location"),
+      date: text(".found-card-date")
+    });
+  });
+})();
+
 loadFoundEntries();
